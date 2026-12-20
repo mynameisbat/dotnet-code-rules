@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DotnetBase.CodeRules/DotnetBase.CodeRules.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DotnetBase.CodeRules.Tests/DotnetBase.CodeRules.Tests.csproj" />
+  </Folder>
+</Solution>

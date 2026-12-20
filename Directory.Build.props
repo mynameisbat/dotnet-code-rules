@@ -1,0 +1,20 @@
+<Project>
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <CodeRulesRoot>$(MSBuildThisFileDirectory)src/DotnetBase.CodeRules/</CodeRulesRoot>
+    <UseCodeRules Condition="'$(MSBuildProjectName)' != 'DotnetBase.CodeRules'">true</UseCodeRules>
+  </PropertyGroup>
+
+  <Import Project="$(CodeRulesRoot)build/DotnetBase.CodeRules.props" Condition="'$(UseCodeRules)' == 'true'" />
+
+  <ItemGroup Condition="'$(UseCodeRules)' == 'true'">
+    <ProjectReference Include="$(CodeRulesRoot)DotnetBase.CodeRules.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"
+                      PrivateAssets="all" />
+    <PackageReference Include="StyleCop.Analyzers" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

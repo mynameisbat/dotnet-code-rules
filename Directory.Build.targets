@@ -1,0 +1,3 @@
+<Project>
+  <Import Project="$(CodeRulesRoot)build/DotnetBase.CodeRules.targets" Condition="'$(UseCodeRules)' == 'true'" />
+</Project>
