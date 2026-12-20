@@ -27,7 +27,24 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: dotnet pack src/DotnetBase.CodeRules -c Release -p:Version=${GITHUB_REF_NAME#v} -o out
-      - run: >-
+      - name: Require the nuget.org API key
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: |
+          if [ -z "$NUGET_API_KEY" ]; then
+            echo "::error::Secret NUGET_API_KEY is empty. Add a nuget.org API key (Push scope, package DotnetBase.CodeRules) under Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+      - name: Push to nuget.org
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: >-
+          dotnet nuget push out/*.nupkg
+          --source https://api.nuget.org/v3/index.json
+          --api-key "$NUGET_API_KEY"
+          --skip-duplicate
+      - name: Push to GitHub Packages
+        run: >-
           dotnet nuget push out/*.nupkg
           --source https://nuget.pkg.github.com/mynameisbat/index.json
           --api-key ${{ secrets.GITHUB_TOKEN }}
