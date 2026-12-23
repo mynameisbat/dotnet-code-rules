@@ -3,6 +3,7 @@ global_level = 101
 
 dotnet_diagnostic.CR0001.severity = none
 dotnet_diagnostic.CR0002.severity = none
+dotnet_diagnostic.CR0012.severity = none
 dotnet_diagnostic.CR0032.severity = none
 dotnet_diagnostic.CR0037.severity = none
 dotnet_diagnostic.IDE0058.severity = none

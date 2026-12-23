@@ -57,6 +57,8 @@ public sealed class DataAccessAnalyzerTests
     [InlineData("foreach (Guid id in ids.Chunk(100).SelectMany(c => c)) { await unitOfWork.SaveAsync(ct); }", "CR0032")]
     [InlineData("int count = (await unitOfWork.GetQuery<Order>().ToListAsync(ct)).Count;", "CR0033")]
     [InlineData("int count = unitOfWork.GetQuery<Order>().ToList().Count;", "CR0033")]
+    [InlineData("int count = unitOfWork.GetQuery<Order>().Select(o => o.CustomerId).ToList().Count;", "CR0033")]
+    [InlineData("int count = (await unitOfWork.GetQuery<Order>().ToArrayAsync(ct)).Length;", "CR0033")]
     public async Task FlagsWastefulQueries(string statement, string id)
     {
         Assert.Equal([id], await AnalyzerRunner.RunAsync(new DataAccessAnalyzer(), Runner(statement)));
@@ -71,6 +73,8 @@ public sealed class DataAccessAnalyzerTests
     [InlineData("await Task.WhenAll(ids.Select(id => Task.Delay(1, ct)));")]
     [InlineData("int count = await unitOfWork.GetQuery<Order>().CountAsync(ct);")]
     [InlineData("List<Order> rows = await unitOfWork.GetQuery<Order>().Where(o => ids.Contains(o.Id)).ToListAsync(ct);")]
+    [InlineData("int count = ids.Where(id => id != Guid.Empty).ToList().Count;")]
+    [InlineData("int count = ids.ToArray().Length;")]
     public async Task AllowsSetBasedQueries(string statement)
     {
         Assert.Empty(await AnalyzerRunner.RunAsync(new DataAccessAnalyzer(), Runner(statement)));

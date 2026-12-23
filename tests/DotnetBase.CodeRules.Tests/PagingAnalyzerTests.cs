@@ -53,6 +53,10 @@ public sealed class PagingAnalyzerTests
         + " _ => throw new InvalidOperationException() };"
         + " sorted = sorted.ThenBy(o => o.Name); await sorted.PageAsync(o => new OrderRow(o.Id, o.Name), query, ct);")]
     [InlineData("var sorted = orders.OrderBy(o => o.Name); await sorted.PageAsync(o => new OrderRow(o.Id, o.Name), query, ct);")]
+    [InlineData("IOrderedQueryable<Order> sorted = orders.OrderBy(o => o.No); sorted = orders.OrderBy(o => o.Name);"
+        + " await sorted.PageAsync(o => new OrderRow(o.Id, o.Name), query, ct);")]
+    [InlineData("IQueryable<Order> sorted = orders.OrderBy(o => o.No); if (sort == \"a\") { sorted = orders.OrderBy(o => o.Name); }"
+        + " sorted = sorted.Where(o => o.Name != \"\"); sorted.Skip(1).Take(2).Select(o => o.Name).ToList();")]
     public async Task FollowsLocalVariables(string statement)
     {
         Assert.Equal(["CR0034"], await AnalyzerRunner.RunAsync(new PagingAnalyzer(), Runner(statement)));
@@ -79,6 +83,12 @@ public sealed class PagingAnalyzerTests
         + " await sorted.PageAsync(o => new OrderRow(o.Id, o.Name), query, ct);")]
     [InlineData("IOrderedQueryable<Order> sorted = orders.OrderBy(o => o.No); if (sort == \"a\") { sorted = orders.OrderBy(o => o.Id); }"
         + " await sorted.PageAsync(o => new OrderRow(o.Id, o.Name), query, ct);")]
+    [InlineData("IQueryable<Order> sorted = unitOfWork.GetQuery<Order>(); sorted = sorted.OrderBy(o => o.No);"
+        + " sorted.Skip(1).Take(2).Select(o => o.Name).ToList();")]
+    [InlineData("IQueryable<Order> sorted = orders.OrderBy(o => o.No); sorted = sorted.Where(o => o.Name != \"\");"
+        + " sorted.Skip(1).Take(2).Select(o => o.Name).ToList();")]
+    [InlineData("IOrderedQueryable<Order> sorted = orders.OrderBy(o => o.No);"
+        + " await sorted.PageAsync(o => new OrderRow(o.Id, o.Name), query, ct); sorted = orders.OrderBy(o => o.Name);")]
     [InlineData("orders.OrderBy(o => o.No).Skip(1).Take(2).Select(o => o.Name).ToList();")]
     [InlineData("orders.OrderBy(o => o.Name).ThenBy(o => o.Id).Where(o => o.Name != \"\").Select(o => o.Name)"
         + ".Skip(1).Take(2).ToList();")]

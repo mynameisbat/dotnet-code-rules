@@ -122,16 +122,18 @@ public static class Program
     public static void Main()
     {
         System.DateTime now = System.DateTime.Now;
+        string? text = "ok";
         System.Console.WriteLine(now);
+        System.Console.WriteLine(text!);
     }
 }
 SOURCE
 build "$dir" "$work/tests.log"
-if grep -qE "error CR0001" "$work/tests.log" || grep -qE " error " "$work/tests.log"; then
-    echo "  FAIL tests: CR0001 must be relaxed in test projects"
+if grep -qE "error CR0001" "$work/tests.log" || grep -qE "error CR0012" "$work/tests.log" || grep -qE " error " "$work/tests.log"; then
+    echo "  FAIL tests: CR0001 and CR0012 must be relaxed in test projects"
     failures=$((failures + 1))
 else
-    echo "  ok   tests: CR0001 relaxed when IsTestProject is true"
+    echo "  ok   tests: CR0001 and CR0012 relaxed when IsTestProject is true"
 fi
 
 dir="$work/clean"

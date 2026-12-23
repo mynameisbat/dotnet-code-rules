@@ -90,8 +90,7 @@ public sealed class TextAnalyzer : DiagnosticAnalyzer
 
     private static void AnalyzeNullForgiving(SyntaxNodeAnalysisContext context)
     {
-        string assembly = context.Compilation.AssemblyName ?? string.Empty;
-        if (assembly.EndsWith(".Tests", StringComparison.Ordinal) || SourcePath.IsGenerated(context.Node.SyntaxTree.FilePath))
+        if (SourcePath.IsGenerated(context.Node.SyntaxTree.FilePath))
         {
             return;
         }

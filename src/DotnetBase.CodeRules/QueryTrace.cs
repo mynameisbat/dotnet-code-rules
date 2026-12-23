@@ -176,6 +176,66 @@ internal sealed class QueryTrace(Compilation compilation)
         return node is not (AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax);
     }
 
+    private static bool IsUnconditional(SyntaxNode scope, AssignmentExpressionSyntax assignment, SyntaxNode reference)
+    {
+        if (assignment.Parent is not ExpressionStatementSyntax)
+        {
+            return false;
+        }
+
+        SyntaxNode? common = LowestCommonContainer(scope, assignment, reference);
+        if (common is not (BlockSyntax or SwitchSectionSyntax or CompilationUnitSyntax))
+        {
+            return false;
+        }
+
+        for (SyntaxNode? current = assignment.Parent; current is not null && current != common; current = current.Parent)
+        {
+            if (current is not (ExpressionStatementSyntax or BlockSyntax or GlobalStatementSyntax))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static SyntaxNode? LowestCommonContainer(SyntaxNode scope, SyntaxNode first, SyntaxNode second)
+    {
+        HashSet<SyntaxNode> ancestors = [];
+        for (SyntaxNode? current = first; current is not null; current = current.Parent)
+        {
+            _ = ancestors.Add(current);
+            if (current == scope)
+            {
+                break;
+            }
+        }
+
+        for (SyntaxNode? current = second; current is not null; current = current.Parent)
+        {
+            if (ancestors.Contains(current))
+            {
+                return current;
+            }
+        }
+
+        return null;
+    }
+
+    private static bool ReferencesLocal(ExpressionSyntax expression, ILocalSymbol local, SemanticModel model)
+    {
+        foreach (IdentifierNameSyntax identifier in expression.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>())
+        {
+            if (SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(identifier).Symbol, local))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private T Resolve<T>(IOperation? operation, Func<IOperation, T> leaf, Func<T, T, T> merge, T none)
     {
         if (operation is null || _depth >= MaxDepth)
@@ -219,13 +279,14 @@ internal sealed class QueryTrace(Compilation compilation)
             case IThrowOperation:
                 return none;
             case ILocalReferenceOperation local:
-                return ResolveLocal(local.Local, leaf, merge, none);
+                return ResolveLocal(local.Local, local.Syntax, leaf, merge, none);
             default:
                 return leaf(operation);
         }
     }
 
-    private T ResolveLocal<T>(ILocalSymbol local, Func<IOperation, T> leaf, Func<T, T, T> merge, T none)
+    private T ResolveLocal<T>(
+        ILocalSymbol local, SyntaxNode referenceSyntax, Func<IOperation, T> leaf, Func<T, T, T> merge, T none)
     {
         if (!_locals.Add(local))
         {
@@ -248,14 +309,34 @@ internal sealed class QueryTrace(Compilation compilation)
                     result = merge(result, Resolve(model.GetOperation(initializer.Value), leaf, merge, none));
                 }
 
-                SyntaxNode? scope = declarator.Ancestors().OfType<MemberDeclarationSyntax>().FirstOrDefault();
-                foreach (AssignmentExpressionSyntax assignment in scope?.DescendantNodes().OfType<AssignmentExpressionSyntax>()
-                    ?? Enumerable.Empty<AssignmentExpressionSyntax>())
+                SyntaxNode? scope = declarator.Ancestors().FirstOrDefault(
+                    node => node is BlockSyntax or SwitchSectionSyntax or MemberDeclarationSyntax or CompilationUnitSyntax);
+                if (scope is null)
                 {
-                    if (assignment.IsKind(SyntaxKind.SimpleAssignmentExpression) && assignment.Left is IdentifierNameSyntax
-                        && SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(assignment.Left).Symbol, local))
+                    continue;
+                }
+
+                foreach (AssignmentExpressionSyntax assignment in scope.DescendantNodes().OfType<AssignmentExpressionSyntax>())
+                {
+                    if (assignment.SpanStart >= referenceSyntax.SpanStart
+                        || !assignment.IsKind(SyntaxKind.SimpleAssignmentExpression)
+                        || assignment.Left is not IdentifierNameSyntax
+                        || !SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(assignment.Left).Symbol, local))
                     {
-                        result = merge(result, Resolve(model.GetOperation(assignment.Right), leaf, merge, none));
+                        continue;
+                    }
+
+                    T rhs = Resolve(model.GetOperation(assignment.Right), leaf, merge, none);
+                    if (IsUnconditional(scope, assignment, referenceSyntax))
+                    {
+                        if (!EqualityComparer<T>.Default.Equals(rhs, none) || !ReferencesLocal(assignment.Right, local, model))
+                        {
+                            result = rhs;
+                        }
+                    }
+                    else
+                    {
+                        result = merge(result, rhs);
                     }
                 }
             }

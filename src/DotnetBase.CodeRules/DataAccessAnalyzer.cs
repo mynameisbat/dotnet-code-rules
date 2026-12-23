@@ -98,12 +98,29 @@ public sealed class DataAccessAnalyzer : DiagnosticAnalyzer
             target = target is ParenthesizedExpressionSyntax wrapped ? wrapped.Expression : ((AwaitExpressionSyntax)target).Expression;
         }
 
-        if (target is InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax call }
-            && Array.IndexOf(Materializers, call.Name.Identifier.Text) >= 0)
+        if (target is InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax call } invocation
+            && Array.IndexOf(Materializers, call.Name.Identifier.Text) >= 0
+            && IsQueryableMaterializer(context.SemanticModel, invocation))
         {
             string name = call.Name.Identifier.Text + "()." + access.Name.Identifier.Text;
             context.ReportDiagnostic(Diagnostic.Create(Descriptors.MaterializedCount, access.GetLocation(), name));
         }
+    }
+
+    private static bool IsQueryableMaterializer(SemanticModel model, InvocationExpressionSyntax call)
+    {
+        if (model.GetOperation(call) is not IInvocationOperation invocation)
+        {
+            return false;
+        }
+
+        IOperation? receiver = invocation.Instance ?? invocation.Arguments.FirstOrDefault()?.Value;
+        while (receiver is IConversionOperation conversion)
+        {
+            receiver = conversion.Operand;
+        }
+
+        return receiver?.Type.IsQueryable() == true;
     }
 
     private static bool PointsToEntity(ITypeSymbol type)
