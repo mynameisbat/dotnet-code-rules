@@ -49,7 +49,7 @@ dotnet add package DotnetBase.CodeRules
 Or reference it from every project (or once in `Directory.Build.props`):
 
 ```xml
-<PackageReference Include="DotnetBase.CodeRules" Version="1.0.1" PrivateAssets="all" />
+<PackageReference Include="DotnetBase.CodeRules" Version="1.1.0" PrivateAssets="all" />
 ```
 
 Requires the .NET 10 SDK. StyleCop.Analyzers comes along as a dependency, no second reference is needed.

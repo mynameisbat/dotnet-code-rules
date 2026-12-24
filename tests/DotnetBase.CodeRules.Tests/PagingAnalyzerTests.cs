@@ -57,6 +57,35 @@ public sealed class PagingAnalyzerTests
         + " await sorted.PageAsync(o => new OrderRow(o.Id, o.Name), query, ct);")]
     [InlineData("IQueryable<Order> sorted = orders.OrderBy(o => o.No); if (sort == \"a\") { sorted = orders.OrderBy(o => o.Name); }"
         + " sorted = sorted.Where(o => o.Name != \"\"); sorted.Skip(1).Take(2).Select(o => o.Name).ToList();")]
+    [InlineData("IQueryable<Order> q = orders.OrderBy(o => o.Name); IQueryable<Order> f = q.Where(o => o.Name != \"\"); q = f; "
+        + "q.Skip(1).Take(2).Select(o => o.Name).ToList();")]
+    [InlineData("IQueryable<Order> q = orders.OrderBy(o => o.Name); IQueryable<Order> f = q.Where(o => o.Name != \"\"); q = "
+        + "orders.OrderBy(o => o.No); q = f; q.Skip(1).Take(2).Select(o => o.Name).ToList();")]
+    [InlineData("IOrderedQueryable<Order> q = orders.OrderBy(o => o.Name); q = sort == \"a\" ? q : orders.OrderBy(o => o.No); "
+        + "await q.PageAsync(o => new OrderRow(o.Id, o.Name), query, ct);")]
+    [InlineData("IQueryable<Order> q = orders.OrderBy(o => o.No); Reorder(); q.Skip(1).Take(2).Select(o => o.Name).ToList(); void "
+        + "Reorder() { q = orders.OrderBy(o => o.Name); }")]
+    [InlineData("IQueryable<Order> q = orders.OrderBy(o => o.No); Action page = () => q.Skip(1).Take(2).Select(o => "
+        + "o.Name).ToList(); q = orders.OrderBy(o => o.Name); page();")]
+    [InlineData("IQueryable<Order> q = orders.OrderBy(o => o.No); foreach (Guid id in ids) { q.Skip(1).Take(2).Select(o => "
+        + "o.Name).ToList(); q = orders.OrderBy(o => o.Name); }")]
+    [InlineData("IQueryable<Order> q = orders.OrderBy(o => o.No); while (ids.Count > 0) { q.Skip(1).Take(2).Select(o => "
+        + "o.Name).ToList(); q = orders.OrderBy(o => o.Name); }")]
+    [InlineData("IQueryable<Order> q = orders.OrderBy(o => o.Name); Page(); q = orders.OrderBy(o => o.No); void Page() { "
+        + "q.Skip(1).Take(2).Select(o => o.Name).ToList(); }")]
+    [InlineData("IQueryable<Order> q = orders.OrderBy(o => o.No); Action reorder = () => q = orders.OrderBy(o => o.Name); "
+        + "reorder(); q.Skip(1).Take(2).Select(o => o.Name).ToList();")]
+    [InlineData("IQueryable<Order> q = orders.OrderBy(o => o.No); Action twice = () => { q.Skip(1).Take(2).Select(o => "
+        + "o.Name).ToList(); q = orders.OrderBy(o => o.Name); }; twice(); twice();")]
+    [InlineData("IQueryable<Order> q = orders.OrderBy(o => o.No); again: q.Skip(1).Take(2).Select(o => o.Name).ToList(); q = "
+        + "orders.OrderBy(o => o.Name); if (ids.Count > 0) { goto again; }")]
+    [InlineData("IQueryable<Order> q = orders.OrderBy(o => o.No); void Reorder() { q = orders.OrderBy(o => o.Name); }"
+        + " q = orders.OrderBy(o => o.No); Reorder(); q.Skip(1).Take(2).Select(o => o.Name).ToList();")]
+    [InlineData("IQueryable<Order> q = orders.OrderBy(o => o.No); Action reorder = () => q = orders.OrderBy(o => o.Name);"
+        + " q = orders.OrderBy(o => o.No); reorder(); q.Skip(1).Take(2).Select(o => o.Name).ToList();")]
+    [InlineData("IQueryable<Order>? q = null; q ??= orders.OrderBy(o => o.Name); q.Skip(1).Take(2).Select(o => o.Name).ToList();")]
+    [InlineData("IQueryable<Order> q = orders.OrderBy(o => o.No); (q, int n) = (orders.OrderBy(o => o.Name), 1);"
+        + " q.Skip(n).Take(2).Select(o => o.Name).ToList();")]
     public async Task FollowsLocalVariables(string statement)
     {
         Assert.Equal(["CR0034"], await AnalyzerRunner.RunAsync(new PagingAnalyzer(), Runner(statement)));
@@ -96,6 +125,18 @@ public sealed class PagingAnalyzerTests
     [InlineData("ids.Skip(1).Take(2).ToList();")]
     [InlineData("List<Order> memory = orders.ToList(); memory.Skip(1).Take(2).ToList();")]
     [InlineData("orders.AsEnumerable().Skip(1).Take(2).Select(o => o.Name).ToList();")]
+    [InlineData("IQueryable<Order> q = orders.OrderBy(o => o.Name); q = q.OrderBy(o => o.No); q.Skip(1).Take(2).Select(o => "
+        + "o.Name).ToList();")]
+    [InlineData("IQueryable<Order> q = orders.OrderBy(o => o.Name); q = orders.OrderBy(o => o.No); q.Skip(1).Take(2).Select(o => "
+        + "o.Name).ToList();")]
+    [InlineData("IQueryable<Order> q = orders.OrderBy(o => o.No); IQueryable<Order> f = q.Where(o => o.Name != \"\"); q = f; "
+        + "q.Skip(1).Take(2).Select(o => o.Name).ToList();")]
+    [InlineData("IQueryable<Order> q = orders.OrderBy(o => o.No); q.Skip(1).Take(2).Select(o => o.Name).ToList(); q = "
+        + "orders.OrderBy(o => o.Name);")]
+    [InlineData("IQueryable<Order> q = orders.OrderBy(o => o.No); foreach (Guid id in ids) { q = q.Where(o => o.Name != \"\"); } "
+        + "q.Skip(1).Take(2).Select(o => o.Name).ToList();")]
+    [InlineData("foreach (Guid id in ids) { IQueryable<Order> q = orders.OrderBy(o => o.No); q.Skip(1).Take(2).Select(o => "
+        + "o.Name).ToList(); q = orders.OrderBy(o => o.Name); }")]
     public async Task AllowsDeterministicPaging(string statement)
     {
         Assert.Empty(await AnalyzerRunner.RunAsync(new PagingAnalyzer(), Runner(statement)));
@@ -138,6 +179,28 @@ public sealed class PagingAnalyzerTests
     [InlineData("await orders.OrderBy(o => o.No).Take(5).Where(o => o.Name != \"\").ToListAsync(ct);")]
     [InlineData("await orders.OrderBy(o => o.No).PageAsync(o => o, query, ct);")]
     [InlineData("await orders.AsTracking().OrderBy(o => o.No).Take(5).ToListAsync(ct);")]
+    [InlineData("IQueryable<Order> q = orders.OrderBy(o => o.No).Take(5); q = q.AsTracking(); var r = await q.ToListAsync(ct);")]
+    [InlineData("IQueryable<Order> q = orders.OrderBy(o => o.No).Take(5); IQueryable<Order> f = q.Where(o => o.Name != \"\"); q = "
+        + "f; var r = await q.ToListAsync(ct);")]
+    [InlineData("IQueryable<Order> q = orders.OrderBy(o => o.No).Take(5); q = await Task.FromResult(q); var r = await "
+        + "q.ToListAsync(ct);")]
+    [InlineData("IQueryable<Order> q = orders.OrderBy(o => o.No).Take(5); q = q.Where(o => o.Name != \"\"); q = q.Where(o => "
+        + "o.Name != \"\"); q = q.Where(o => o.Name != \"\"); q = q.Where(o => o.Name != \"\"); q = q.Where(o => o.Name != "
+        + "\"\"); q = q.Where(o => o.Name != \"\"); q = q.Where(o => o.Name != \"\"); q = q.Where(o => o.Name != \"\"); q = "
+        + "q.Where(o => o.Name != \"\"); q = q.Where(o => o.Name != \"\"); q = q.Where(o => o.Name != \"\"); q = q.Where(o "
+        + "=> o.Name != \"\"); q = q.Where(o => o.Name != \"\"); q = q.Where(o => o.Name != \"\"); q = q.Where(o => o.Name "
+        + "!= \"\"); q = q.Where(o => o.Name != \"\"); var r = await q.ToListAsync(ct);")]
+    [InlineData("IQueryable<Order> q = orders.OrderBy(o => o.No).Take(5); if (sort == \"a\") { q = q.Where(o => o.Name != \"\"); "
+        + "} if (sort == \"a\") { q = q.Where(o => o.Name != \"\"); } if (sort == \"a\") { q = q.Where(o => o.Name != "
+        + "\"\"); } if (sort == \"a\") { q = q.Where(o => o.Name != \"\"); } if (sort == \"a\") { q = q.Where(o => o.Name "
+        + "!= \"\"); } if (sort == \"a\") { q = q.Where(o => o.Name != \"\"); } if (sort == \"a\") { q = q.Where(o => "
+        + "o.Name != \"\"); } if (sort == \"a\") { q = q.Where(o => o.Name != \"\"); } if (sort == \"a\") { q = q.Where(o "
+        + "=> o.Name != \"\"); } if (sort == \"a\") { q = q.Where(o => o.Name != \"\"); } if (sort == \"a\") { q = "
+        + "q.Where(o => o.Name != \"\"); } if (sort == \"a\") { q = q.Where(o => o.Name != \"\"); } if (sort == \"a\") { q "
+        + "= q.Where(o => o.Name != \"\"); } if (sort == \"a\") { q = q.Where(o => o.Name != \"\"); } var r = await "
+        + "q.ToListAsync(ct);")]
+    [InlineData("IQueryable<Order> q = orders.OrderBy(o => o.No); foreach (Guid id in ids) { var r = await q.ToListAsync(ct); q = "
+        + "q.Take(5); }")]
     public async Task FlagsPagedEntities(string statement)
     {
         Assert.Equal(["CR0035"], await AnalyzerRunner.RunAsync(new PagingAnalyzer(), Runner(statement)));
@@ -167,6 +230,8 @@ public sealed class PagingAnalyzerTests
 
     [Theory]
     [InlineData("await orders.AsTracking().OrderBy(o => o.No).Take(5).ToListAsync(ct); await unitOfWork.SaveAsync(ct);", "", true)]
+    [InlineData("IQueryable<Order> q = unitOfWork.GetQuery<Order>().AsTracking().OrderBy(o => o.No); q = q.Take(5);"
+        + " var r = await q.ToListAsync(ct); await unitOfWork.SaveAsync(ct);", "", true)]
     [InlineData("await orders.AsTracking().OrderBy(o => o.No).Take(5).ToListAsync(ct);", "", false)]
     [InlineData("await orders.AsTracking().OrderBy(o => o.No).Take(5).ToListAsync(ct);",
         "private async Task Other(CancellationToken ct) { await unitOfWork.SaveAsync(ct); }", false)]

@@ -20,7 +20,7 @@ internal sealed class QueryTrace(Compilation compilation)
 
     private static readonly string[] KeyNames = ["Id", "No"];
 
-    private readonly HashSet<ILocalSymbol> _locals = new(SymbolEqualityComparer.Default);
+    private readonly Dictionary<(SyntaxNode, Type), object?> _values = [];
 
     private int _depth;
 
@@ -54,6 +54,34 @@ internal sealed class QueryTrace(Compilation compilation)
     public ChainFacts Facts(IOperation? operation)
     {
         return Resolve(operation, FactsOfLeaf, (left, right) => left | right, ChainFacts.None);
+    }
+
+    internal static List<ExpressionSyntax>? ReturnedExpressions(SyntaxNode declaration)
+    {
+        switch (declaration)
+        {
+            case MethodDeclarationSyntax method:
+                return FromBody(method.ExpressionBody, method.Body);
+            case LocalFunctionStatementSyntax local:
+                return FromBody(local.ExpressionBody, local.Body);
+            case PropertyDeclarationSyntax property:
+                if (property.ExpressionBody is not null)
+                {
+                    return FromBody(property.ExpressionBody, null);
+                }
+
+                foreach (AccessorDeclarationSyntax accessor in property.AccessorList?.Accessors ?? default)
+                {
+                    if (accessor.IsKind(SyntaxKind.GetAccessorDeclaration))
+                    {
+                        return FromBody(accessor.ExpressionBody, accessor.Body);
+                    }
+                }
+
+                return null;
+            default:
+                return null;
+        }
     }
 
     private static OrderVerdict Merge(OrderVerdict left, OrderVerdict right)
@@ -119,39 +147,11 @@ internal sealed class QueryTrace(Compilation compilation)
         return false;
     }
 
-    private static List<ExpressionSyntax>? ReturnedExpressions(SyntaxNode declaration)
-    {
-        switch (declaration)
-        {
-            case MethodDeclarationSyntax method:
-                return FromBody(method.ExpressionBody, method.Body);
-            case LocalFunctionStatementSyntax local:
-                return FromBody(local.ExpressionBody, local.Body);
-            case PropertyDeclarationSyntax property:
-                if (property.ExpressionBody is not null)
-                {
-                    return FromBody(property.ExpressionBody, null);
-                }
-
-                foreach (AccessorDeclarationSyntax accessor in property.AccessorList?.Accessors ?? default)
-                {
-                    if (accessor.IsKind(SyntaxKind.GetAccessorDeclaration))
-                    {
-                        return FromBody(accessor.ExpressionBody, accessor.Body);
-                    }
-                }
-
-                return null;
-            default:
-                return null;
-        }
-    }
-
     private static List<ExpressionSyntax>? FromBody(ArrowExpressionClauseSyntax? arrow, BlockSyntax? block)
     {
         if (arrow is not null)
         {
-            return [arrow.Expression];
+            return [LocalFlow.Unwrap(arrow.Expression)];
         }
 
         if (block is null)
@@ -164,7 +164,7 @@ internal sealed class QueryTrace(Compilation compilation)
         {
             if (node is ReturnStatementSyntax { Expression: { } expression })
             {
-                found.Add(expression);
+                found.Add(LocalFlow.Unwrap(expression));
             }
         }
 
@@ -174,66 +174,6 @@ internal sealed class QueryTrace(Compilation compilation)
     private static bool IsOwnScope(SyntaxNode node)
     {
         return node is not (AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax);
-    }
-
-    private static bool IsUnconditional(SyntaxNode scope, AssignmentExpressionSyntax assignment, SyntaxNode reference)
-    {
-        if (assignment.Parent is not ExpressionStatementSyntax)
-        {
-            return false;
-        }
-
-        SyntaxNode? common = LowestCommonContainer(scope, assignment, reference);
-        if (common is not (BlockSyntax or SwitchSectionSyntax or CompilationUnitSyntax))
-        {
-            return false;
-        }
-
-        for (SyntaxNode? current = assignment.Parent; current is not null && current != common; current = current.Parent)
-        {
-            if (current is not (ExpressionStatementSyntax or BlockSyntax or GlobalStatementSyntax))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    private static SyntaxNode? LowestCommonContainer(SyntaxNode scope, SyntaxNode first, SyntaxNode second)
-    {
-        HashSet<SyntaxNode> ancestors = [];
-        for (SyntaxNode? current = first; current is not null; current = current.Parent)
-        {
-            _ = ancestors.Add(current);
-            if (current == scope)
-            {
-                break;
-            }
-        }
-
-        for (SyntaxNode? current = second; current is not null; current = current.Parent)
-        {
-            if (ancestors.Contains(current))
-            {
-                return current;
-            }
-        }
-
-        return null;
-    }
-
-    private static bool ReferencesLocal(ExpressionSyntax expression, ILocalSymbol local, SemanticModel model)
-    {
-        foreach (IdentifierNameSyntax identifier in expression.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>())
-        {
-            if (SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(identifier).Symbol, local))
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private T Resolve<T>(IOperation? operation, Func<IOperation, T> leaf, Func<T, T, T> merge, T none)
@@ -286,67 +226,42 @@ internal sealed class QueryTrace(Compilation compilation)
     }
 
     private T ResolveLocal<T>(
-        ILocalSymbol local, SyntaxNode referenceSyntax, Func<IOperation, T> leaf, Func<T, T, T> merge, T none)
+        ILocalSymbol local, SyntaxNode reference, Func<IOperation, T> leaf, Func<T, T, T> merge, T none)
     {
-        if (!_locals.Add(local))
+        T result = none;
+        foreach (ExpressionSyntax value in LocalFlow.ReachingValues(compilation, local, reference))
         {
-            return none;
+            result = merge(result, ResolveValue(local, value, leaf, merge, none));
         }
 
-        try
+        return result;
+    }
+
+    private T ResolveValue<T>(
+        ILocalSymbol local, ExpressionSyntax value, Func<IOperation, T> leaf, Func<T, T, T> merge, T none)
+    {
+        (SyntaxNode, Type) key = (value, typeof(T));
+        if (_values.TryGetValue(key, out object? known) && known is T found)
         {
-            T result = none;
-            foreach (SyntaxReference reference in local.DeclaringSyntaxReferences)
+            return found;
+        }
+
+        _values[key] = none;
+        int depth = _depth;
+        _depth = 0;
+        SemanticModel model = compilation.GetSemanticModel(value.SyntaxTree);
+        T result = Resolve(model.GetOperation(value), leaf, merge, none);
+        if (EqualityComparer<T>.Default.Equals(result, none))
+        {
+            foreach (IdentifierNameSyntax previous in LocalFlow.Mentions(model, value, local))
             {
-                if (reference.GetSyntax() is not VariableDeclaratorSyntax declarator)
-                {
-                    continue;
-                }
-
-                SemanticModel model = compilation.GetSemanticModel(declarator.SyntaxTree);
-                if (declarator.Initializer is { } initializer)
-                {
-                    result = merge(result, Resolve(model.GetOperation(initializer.Value), leaf, merge, none));
-                }
-
-                SyntaxNode? scope = declarator.Ancestors().FirstOrDefault(
-                    node => node is BlockSyntax or SwitchSectionSyntax or MemberDeclarationSyntax or CompilationUnitSyntax);
-                if (scope is null)
-                {
-                    continue;
-                }
-
-                foreach (AssignmentExpressionSyntax assignment in scope.DescendantNodes().OfType<AssignmentExpressionSyntax>())
-                {
-                    if (assignment.SpanStart >= referenceSyntax.SpanStart
-                        || !assignment.IsKind(SyntaxKind.SimpleAssignmentExpression)
-                        || assignment.Left is not IdentifierNameSyntax
-                        || !SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(assignment.Left).Symbol, local))
-                    {
-                        continue;
-                    }
-
-                    T rhs = Resolve(model.GetOperation(assignment.Right), leaf, merge, none);
-                    if (IsUnconditional(scope, assignment, referenceSyntax))
-                    {
-                        if (!EqualityComparer<T>.Default.Equals(rhs, none) || !ReferencesLocal(assignment.Right, local, model))
-                        {
-                            result = rhs;
-                        }
-                    }
-                    else
-                    {
-                        result = merge(result, rhs);
-                    }
-                }
+                result = merge(result, ResolveLocal(local, previous, leaf, merge, none));
             }
+        }
 
-            return result;
-        }
-        finally
-        {
-            _locals.Remove(local);
-        }
+        _depth = depth;
+        _values[key] = result;
+        return result;
     }
 
     private OrderVerdict OrderOfLeaf(IOperation leaf)
