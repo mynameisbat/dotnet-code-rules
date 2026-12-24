@@ -45,6 +45,7 @@ public static class RuleCatalog
     public static readonly ImmutableArray<string> RelaxedInTests = ImmutableArray.Create(
         "CR0001",
         "CR0002",
+        "CR0012",
         "CR0032",
         "CR0037",
         "IDE0058");

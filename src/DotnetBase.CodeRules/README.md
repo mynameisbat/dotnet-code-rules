@@ -49,7 +49,7 @@ dotnet add package DotnetBase.CodeRules
 Or reference it from every project (or once in `Directory.Build.props`):
 
 ```xml
-<PackageReference Include="DotnetBase.CodeRules" Version="x.y.z" PrivateAssets="all" />
+<PackageReference Include="DotnetBase.CodeRules" Version="1.1.0" PrivateAssets="all" />
 ```
 
 Requires the .NET 10 SDK. StyleCop.Analyzers comes along as a dependency, no second reference is needed.
@@ -65,7 +65,7 @@ Requires the .NET 10 SDK. StyleCop.Analyzers comes along as a dependency, no sec
 ## Test projects
 
 Projects with `IsTestProject=true` get a relaxed `globalconfig`: `CR0001` (system clock), `CR0002` (environment variables),
-`CR0032` (queries in loops), `CR0037` (DbContext boundary) and `IDE0058` are off there. Everything else stays an error.
+`CR0012` (null-forgiving operator), `CR0032` (queries in loops), `CR0037` (DbContext boundary) and `IDE0058` are off there. Everything else stays an error.
 
 ## Rules cannot be switched off
 

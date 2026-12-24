@@ -37,9 +37,9 @@ public sealed class TextAnalyzerTests
     }
 
     [Theory]
-    [InlineData("Sample", "CR0012")]
-    [InlineData("Sample.Tests", null)]
-    public async Task FlagsNullForgivingOutsideTests(string assembly, string? id)
+    [InlineData("Sample")]
+    [InlineData("Sample.Tests")]
+    public async Task FlagsNullForgiving(string assembly)
     {
         string source = """
             namespace Sample.Core;
@@ -53,7 +53,7 @@ public sealed class TextAnalyzerTests
             }
             """;
         IReadOnlyList<string> ids = await AnalyzerRunner.RunAsync(new TextAnalyzer(), source, assembly: assembly);
-        Assert.Equal(id is null ? [] : [id], ids);
+        Assert.Equal(["CR0012"], ids);
     }
 
     [Fact]

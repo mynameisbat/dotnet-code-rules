@@ -73,7 +73,8 @@ public static class Descriptors
     public static readonly DiagnosticDescriptor MaterializedCount = Create(
         "CR0033",
         "Count in the database",
-        "'{0}' loads every row to count them. Use CountAsync or AnyAsync on the query.");
+        "'{0}' may load every row just to count them. Use CountAsync or AnyAsync on the query, "
+            + "or count a collection that is provably in memory already.");
 
     public static readonly DiagnosticDescriptor PagingOrder = Create(
         "CR0034",
