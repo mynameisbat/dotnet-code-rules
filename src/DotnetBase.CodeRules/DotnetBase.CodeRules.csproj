@@ -17,10 +17,18 @@
         <Description>House C# style and architecture rules for ASP.NET Core and EF Core projects, enforced as build errors by Roslyn analyzers, with StyleCop and the matching globalconfig included.</Description>
         <PackageTags>roslyn;analyzers;code-style;ef-core;aspnetcore;architecture</PackageTags>
         <PackageReadmeFile>README.md</PackageReadmeFile>
+        <PackageLicenseExpression>MIT</PackageLicenseExpression>
+        <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
+        <Copyright>Copyright (c) 2026 mynameisbat</Copyright>
+        <PublishRepositoryUrl>true</PublishRepositoryUrl>
         <RepositoryUrl>https://github.com/mynameisbat/dotnet-code-rules</RepositoryUrl>
         <RepositoryType>git</RepositoryType>
         <PackageProjectUrl>https://github.com/mynameisbat/dotnet-code-rules</PackageProjectUrl>
         <SuppressDependenciesWhenPacking>false</SuppressDependenciesWhenPacking>
+    </PropertyGroup>
+
+    <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">
+        <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
     </PropertyGroup>
 
     <ItemGroup>
