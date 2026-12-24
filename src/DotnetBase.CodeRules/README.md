@@ -40,29 +40,13 @@ Besides the `CR` rules, the package turns a curated set of `IDE`, `SA` (StyleCop
 
 ## Consume it
 
-The package lives on GitHub Packages, which needs a token with `read:packages` even for private reads.
-Create a personal access token (classic) with that scope, or use `GITHUB_TOKEN` with `packages: read` in Actions, and expose it as an
-environment variable named `GITHUB_PACKAGES_TOKEN`.
+Install from [nuget.org](https://www.nuget.org/packages/DotnetBase.CodeRules), no `nuget.config` or token needed:
 
-`nuget.config` next to the solution:
-
-```xml
-<?xml version="1.0" encoding="utf-8"?>
-<configuration>
-  <packageSources>
-    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
-    <add key="dotnet-code-rules" value="https://nuget.pkg.github.com/mynameisbat/index.json" />
-  </packageSources>
-  <packageSourceCredentials>
-    <dotnet-code-rules>
-      <add key="Username" value="mynameisbat" />
-      <add key="ClearTextPassword" value="%GITHUB_PACKAGES_TOKEN%" />
-    </dotnet-code-rules>
-  </packageSourceCredentials>
-</configuration>
+```sh
+dotnet add package DotnetBase.CodeRules
 ```
 
-Then reference it from every project (or once in `Directory.Build.props`):
+Or reference it from every project (or once in `Directory.Build.props`):
 
 ```xml
 <PackageReference Include="DotnetBase.CodeRules" Version="1.0.1" PrivateAssets="all" />
@@ -98,3 +82,12 @@ The package fails the build instead of letting a rule be silenced:
 
 `#pragma warning disable`, `[SuppressMessage]` and `#nullable disable` are reported by `CR0013`.
 Fix the code the rule points at.
+
+## Alternative source
+
+Every release is also pushed to GitHub Packages (`https://nuget.pkg.github.com/mynameisbat/index.json`), which needs a token with `read:packages`.
+Add that URL as a package source with credentials in `nuget.config` only if you cannot use nuget.org.
+
+## License
+
+[MIT](https://github.com/mynameisbat/dotnet-code-rules/blob/main/LICENSE)
