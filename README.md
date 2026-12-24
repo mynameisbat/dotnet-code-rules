@@ -20,7 +20,7 @@ The test project runs the analyzers from source (see `Directory.Build.props`), s
 
 After the pull request is merged, tag `vX.Y.Z` on `main`. `publish.yml` runs the verify workflow, then packs and pushes the package to nuget.org and to GitHub Packages (`https://nuget.pkg.github.com/mynameisbat/index.json`).
 
-- nuget.org needs the repository secret `NUGET_API_KEY`: an API key with the Push scope, limited to `DotnetBase.CodeRules`. The workflow fails early when it is empty.
+- nuget.org uses Trusted Publishing: a policy for user `mynameisbat`, repository `dotnet-code-rules` and workflow `publish.yml`. No API key is stored.
 - Rule changes that can break consumers' builds (new rule, stricter rule): bump the minor version.
 - Fixes that do not add new build errors: bump the patch version.
 
