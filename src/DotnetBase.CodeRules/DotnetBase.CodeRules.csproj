@@ -12,7 +12,7 @@
 
     <PropertyGroup>
         <PackageId>DotnetBase.CodeRules</PackageId>
-        <Version>1.1.0</Version>
+        <Version>1.2.0</Version>
         <Authors>mynameisbat</Authors>
         <Description>House C# style and architecture rules for ASP.NET Core and EF Core projects, enforced as build errors by Roslyn analyzers, with StyleCop and the matching globalconfig included.</Description>
         <PackageTags>roslyn;analyzers;code-style;ef-core;aspnetcore;architecture</PackageTags>
@@ -37,6 +37,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <EmbeddedResource Include="build/DotnetBase.CodeRules.globalconfig" LogicalName="DotnetBase.CodeRules.globalconfig" />
         <None Include="$(OutputPath)$(AssemblyName).dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
         <None Include="build/**" Pack="true" PackagePath="build;buildTransitive" />
         <None Include="README.md" Pack="true" PackagePath="" />

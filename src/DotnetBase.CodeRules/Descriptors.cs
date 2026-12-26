@@ -24,6 +24,11 @@ public static class Descriptors
         "Do not block on async work",
         "'{0}' blocks a thread until async work finishes. Make the caller async and await it.");
 
+    public static readonly DiagnosticDescriptor EmptyCatch = Create(
+        "CR0005",
+        "Do not swallow every error",
+        "An empty catch hides every error. Log it, rethrow it, or catch only the exception you expect.");
+
     public static readonly DiagnosticDescriptor Comment = Create(
         "CR0010",
         "No comments in code",
@@ -142,6 +147,15 @@ public static class Descriptors
         "CR0015",
         "Rule severity changed",
         "'{0}' is configured below error{1}. Remove the severity override from .editorconfig or globalconfig and fix the code instead.",
+        "DotnetBase",
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        customTags: [WellKnownDiagnosticTags.NotConfigurable]);
+
+    public static readonly DiagnosticDescriptor RuleSetting = new(
+        "CR0016",
+        "Rule setting changed",
+        "'{0} = {1}'{2} weakens the rules. Remove it from .editorconfig or globalconfig and fix the code instead.",
         "DotnetBase",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,

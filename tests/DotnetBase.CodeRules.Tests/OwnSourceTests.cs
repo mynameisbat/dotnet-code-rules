@@ -24,7 +24,7 @@ public sealed class OwnSourceTests
         [
             new TextAnalyzer(), new LayoutAnalyzer(), new BannedApiAnalyzer(), new DataAccessAnalyzer(), new ApiContractAnalyzer(),
             new PagingAnalyzer(), new ColumnFunctionAnalyzer(), new ContextBoundaryAnalyzer(),
-            new SettingsAnalyzer(),
+            new SettingsAnalyzer(), new ExceptionHandlingAnalyzer(),
         ];
         Assert.NotEmpty(files);
         IReadOnlyList<string> found = await AnalyzerRunner.RunOnFilesAsync(analyzers, files, "DotnetBase.CodeRules");

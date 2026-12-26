@@ -5,7 +5,7 @@
 
     <Target Name="DotnetBaseCodeRulesGuard" BeforeTargets="CoreCompile">
         <PropertyGroup>
-            <_CodeRulesSuppressedIds>(?i)(?&lt;![A-Za-z0-9])((CR|SA|IDE)[0-9]{4}|EF100[0-9]|CA2016)(?![A-Za-z0-9])</_CodeRulesSuppressedIds>
+            <_CodeRulesSuppressedIds>(?i)(?&lt;![A-Za-z0-9])((CR|SA|IDE)[0-9]{4}|EF100[0-9]|CA1304|CA1311|CA2016)(?![A-Za-z0-9])</_CodeRulesSuppressedIds>
             <_CodeRulesNoWarnHit>$([System.Text.RegularExpressions.Regex]::IsMatch('$(NoWarn)', '$(_CodeRulesSuppressedIds)'))</_CodeRulesNoWarnHit>
         </PropertyGroup>
 
@@ -14,10 +14,12 @@
         <Error Code="CRB002" Condition="'$(WarningsNotAsErrors)' != ''"
                Text="DotnetBase.CodeRules: WarningsNotAsErrors is set to '$(WarningsNotAsErrors)'. Remove it and fix the warnings in the code instead." />
         <Error Code="CRB003" Condition="'$(_CodeRulesNoWarnHit)' == 'True'"
-               Text="DotnetBase.CodeRules: NoWarn silences a rule ('$(NoWarn)'). Remove the CR, SA, IDE, EF100x and CA2016 ids from NoWarn and fix the code instead." />
+               Text="DotnetBase.CodeRules: NoWarn silences a rule ('$(NoWarn)'). Remove the CR, SA, IDE, EF100x, CA1304, CA1311 and CA2016 ids from NoWarn and fix the code instead." />
         <Error Code="CRB004" Condition="'$(RunAnalyzers)' == 'false' Or '$(RunAnalyzersDuringBuild)' == 'false'"
                Text="DotnetBase.CodeRules: RunAnalyzers and RunAnalyzersDuringBuild must not be false. Remove the override; the rules are part of the build." />
         <Error Code="CRB005" Condition="'$(EnforceCodeStyleInBuild)' != 'true'"
                Text="DotnetBase.CodeRules: EnforceCodeStyleInBuild must be true. Remove the override and fix the style violations in the code instead." />
+        <Error Code="CRB006" Condition="'$(EnableNETAnalyzers)' == 'false'"
+               Text="DotnetBase.CodeRules: EnableNETAnalyzers must not be false. Remove the override; the CA rules are part of the build." />
     </Target>
 </Project>

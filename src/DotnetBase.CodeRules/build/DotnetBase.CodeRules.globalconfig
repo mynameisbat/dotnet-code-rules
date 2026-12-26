@@ -18,6 +18,11 @@ dotnet_diagnostic.IDE0040.severity = error
 csharp_style_unused_value_expression_statement_preference = discard_variable
 dotnet_diagnostic.IDE0058.severity = error
 
+dotnet_diagnostic.IDE0051.severity = error
+dotnet_diagnostic.IDE0052.severity = error
+dotnet_code_quality_unused_parameters = all
+dotnet_diagnostic.IDE0060.severity = error
+
 csharp_style_expression_bodied_methods = false
 csharp_style_expression_bodied_constructors = false
 csharp_style_expression_bodied_operators = false
@@ -74,6 +79,18 @@ dotnet_naming_symbols.private_fields.applicable_accessibilities = private
 dotnet_naming_style.underscore_camel.required_prefix = _
 dotnet_naming_style.underscore_camel.capitalization = camel_case
 
+dotnet_naming_rule.local_constants_free.symbols = local_constants
+dotnet_naming_rule.local_constants_free.style = pascal
+dotnet_naming_rule.local_constants_free.severity = none
+dotnet_naming_symbols.local_constants.applicable_kinds = local
+dotnet_naming_symbols.local_constants.required_modifiers = const
+
+dotnet_naming_rule.locals_camel.symbols = locals
+dotnet_naming_rule.locals_camel.style = camel
+dotnet_naming_rule.locals_camel.severity = error
+dotnet_naming_symbols.locals.applicable_kinds = local, parameter
+dotnet_naming_style.camel.capitalization = camel_case
+
 dotnet_naming_rule.members_pascal.symbols = members
 dotnet_naming_rule.members_pascal.style = pascal
 dotnet_naming_rule.members_pascal.severity = error
@@ -81,6 +98,8 @@ dotnet_naming_symbols.members.applicable_kinds = class, struct, enum, delegate, 
 dotnet_naming_style.pascal.capitalization = pascal_case
 dotnet_diagnostic.IDE1006.severity = error
 
+dotnet_diagnostic.CA1304.severity = error
+dotnet_diagnostic.CA1311.severity = error
 dotnet_diagnostic.CA2016.severity = error
 
 dotnet_diagnostic.EF1001.severity = error

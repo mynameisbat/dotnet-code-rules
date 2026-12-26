@@ -8,7 +8,11 @@ namespace DotnetBase.CodeRules;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class SettingsAnalyzer : DiagnosticAnalyzer
 {
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Descriptors.RuleSeverity);
+    private const string GeneratedCode = "generated_code";
+
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(
+        Descriptors.RuleSeverity,
+        Descriptors.RuleSetting);
 
     public override void Initialize(AnalysisContext context)
     {
@@ -34,6 +38,45 @@ public sealed class SettingsAnalyzer : DiagnosticAnalyzer
                 context.ReportDiagnostic(Diagnostic.Create(Descriptors.RuleSeverity, Location.None, id, where));
             }
         }
+
+        ReportWeakenedSettings(context, trees);
+    }
+
+    private static void ReportWeakenedSettings(CompilationAnalysisContext context, SyntaxTree[] trees)
+    {
+        HashSet<string> reported = [];
+        foreach (SyntaxTree tree in trees)
+        {
+            AnalyzerConfigOptions options = context.Options.AnalyzerConfigOptionsProvider.GetOptions(tree);
+            string path = SourcePath.Normalize(tree.FilePath);
+            foreach (KeyValuePair<string, string> shared in SharedOptions.All)
+            {
+                if (options.TryGetValue(shared.Key, out string? value) && SharedOptions.IsWeakened(shared, value))
+                {
+                    Report(shared.Key, value, path);
+                }
+            }
+
+            if (options.TryGetValue(GeneratedCode, out string? generated)
+                && string.Equals(generated, "true", StringComparison.OrdinalIgnoreCase)
+                && !path.Contains("/Migrations/"))
+            {
+                Report(GeneratedCode, generated, path);
+            }
+        }
+
+        void Report(string key, string value, string path)
+        {
+            if (reported.Add(key))
+            {
+                context.ReportDiagnostic(Diagnostic.Create(Descriptors.RuleSetting, Location.None, key, value, For(path)));
+            }
+        }
+    }
+
+    private static string For(string path)
+    {
+        return " for '" + path + "'";
     }
 
     private static string? LoweredAt(CompilationAnalysisContext context, SyntaxTree[] trees, string id)
@@ -62,7 +105,7 @@ public sealed class SettingsAnalyzer : DiagnosticAnalyzer
             if (provider.TryGetDiagnosticValue(tree, id, context.CancellationToken, out ReportDiagnostic value)
                 && IsLowered(value, mustBeExplicit))
             {
-                return " for '" + SourcePath.Normalize(tree.FilePath) + "'";
+                return For(SourcePath.Normalize(tree.FilePath));
             }
         }
 
