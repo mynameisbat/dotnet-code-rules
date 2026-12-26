@@ -3,19 +3,17 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace DotnetBase.CodeRules.Tests;
 
-internal sealed class FakeConfigProvider(AnalyzerConfigOptions global) : AnalyzerConfigOptionsProvider
+internal sealed class FakeConfigProvider(AnalyzerConfigOptions global, AnalyzerConfigOptions tree) : AnalyzerConfigOptionsProvider
 {
-    private static readonly FakeConfigOptions Empty = new(new Dictionary<string, string>());
-
     public override AnalyzerConfigOptions GlobalOptions { get; } = global;
 
-    public override AnalyzerConfigOptions GetOptions(SyntaxTree tree)
+    public override AnalyzerConfigOptions GetOptions(SyntaxTree syntaxTree)
     {
-        return Empty;
+        return tree;
     }
 
     public override AnalyzerConfigOptions GetOptions(AdditionalText textFile)
     {
-        return Empty;
+        return tree;
     }
 }

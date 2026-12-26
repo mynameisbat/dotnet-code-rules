@@ -107,7 +107,8 @@ internal static class AnalyzerRunner
 
     public static async Task<IReadOnlyList<string>> RunWithSettingsAsync(
         DiagnosticAnalyzer analyzer, string path, bool isTestProject, IReadOnlyDictionary<string, ReportDiagnostic> tree,
-        IReadOnlyDictionary<string, ReportDiagnostic> global, IReadOnlyDictionary<string, ReportDiagnostic>? specific = null)
+        IReadOnlyDictionary<string, ReportDiagnostic> global, IReadOnlyDictionary<string, ReportDiagnostic>? specific = null,
+        IReadOnlyDictionary<string, string>? treeOptions = null)
     {
         CSharpParseOptions options = CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.Preview);
         SyntaxTree[] trees = [CSharpSyntaxTree.ParseText("namespace Sample; public sealed class Marker { }", options, path)];
@@ -121,7 +122,8 @@ internal static class AnalyzerRunner
             values["build_property.IsTestProject"] = "true";
         }
 
-        AnalyzerOptions analyzerOptions = new([], new FakeConfigProvider(new FakeConfigOptions(values)));
+        AnalyzerOptions analyzerOptions = new([], new FakeConfigProvider(
+            new FakeConfigOptions(values), new FakeConfigOptions(treeOptions ?? new Dictionary<string, string>())));
         ImmutableArray<Diagnostic> found = await compilation.WithAnalyzers([analyzer], analyzerOptions).GetAnalyzerDiagnosticsAsync();
         return [.. found.Select(d => d.Id + ":" + d.GetMessage()).Order(StringComparer.Ordinal)];
     }

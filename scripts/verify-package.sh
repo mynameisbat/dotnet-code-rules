@@ -87,6 +87,66 @@ echo 'System.Console.WriteLine(1);' > "$dir/Program.cs"
 build "$dir" "$work/nowarn.log"
 expect "NoWarn" "$work/nowarn.log" CRB003
 
+for id in CA1304 CA1311; do
+    dir="$work/nowarn-$id"
+    write_consumer "$dir" "    <NoWarn>\$(NoWarn);$id</NoWarn>"
+    echo 'System.Console.WriteLine(1);' > "$dir/Program.cs"
+    build "$dir" "$work/nowarn-$id.log"
+    expect "NoWarn $id" "$work/nowarn-$id.log" CRB003
+done
+
+dir="$work/netAnalyzers"
+write_consumer "$dir" "    <EnableNETAnalyzers>false</EnableNETAnalyzers>"
+echo 'System.Console.WriteLine(1);' > "$dir/Program.cs"
+build "$dir" "$work/netAnalyzers.log"
+expect "EnableNETAnalyzers" "$work/netAnalyzers.log" CRB006
+
+for setting in "generated_code = true" "csharp_prefer_braces = true:none" "dotnet_code_quality_unused_parameters = non_public"; do
+    name="${setting%% *}"
+    dir="$work/$name"
+    write_consumer "$dir" ""
+    printf 'root = true\n\n[*.cs]\n%s\n' "$setting" > "$dir/.editorconfig"
+    echo 'System.Console.WriteLine(1);' > "$dir/Program.cs"
+    build "$dir" "$work/$name.log"
+    expect "$name" "$work/$name.log" CR0016
+done
+
+dir="$work/quality"
+write_consumer "$dir" ""
+cat > "$dir/Program.cs" <<'SOURCE'
+namespace Consumer;
+
+public static class Program
+{
+    public static void Main()
+    {
+        System.Console.WriteLine(Shout("text", 1));
+    }
+
+    public static string Shout(string text, int unused)
+    {
+        string Loud = text.ToUpper();
+        try
+        {
+            _written = 1;
+        }
+        catch
+        {
+        }
+
+        return Loud;
+    }
+
+    private static int _written;
+
+    private static void Forgotten()
+    {
+    }
+}
+SOURCE
+build "$dir" "$work/quality.log"
+expect "quality" "$work/quality.log" IDE0060 CA1304 CA1311 IDE1006 IDE0051 IDE0052 CR0005
+
 dir="$work/warnings"
 write_consumer "$dir" "    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>"
 echo 'System.Console.WriteLine(1);' > "$dir/Program.cs"
@@ -138,6 +198,31 @@ fi
 
 dir="$work/clean"
 write_consumer "$dir" ""
+cat > "$dir/IGreeter.cs" <<'SOURCE'
+namespace Consumer;
+
+public interface IGreeter
+{
+    public string Greet(string name, int times);
+}
+SOURCE
+cat > "$dir/Greeter.cs" <<'SOURCE'
+namespace Consumer;
+
+public sealed class Greeter : IGreeter
+{
+    public string Greet(string name, int times)
+    {
+        const string Suffix = "!";
+        const int zero = 0;
+        System.Func<string, int, string> shout = (text, _) => text.ToUpperInvariant() + Suffix;
+        return shout(name, zero);
+    }
+}
+SOURCE
+echo 'namespace Consumer;
+
+public sealed record Pair(string First, string Second);' > "$dir/Pair.cs"
 cat > "$dir/Program.cs" <<'SOURCE'
 namespace Consumer;
 
@@ -147,6 +232,7 @@ public static class Program
     {
         int total = 1 + 1;
         System.Console.WriteLine(total);
+        System.Console.WriteLine(new Greeter().Greet("name", total));
     }
 }
 SOURCE

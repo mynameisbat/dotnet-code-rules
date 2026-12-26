@@ -18,6 +18,8 @@ public static class RuleCatalog
             .OrderBy(id => id, StringComparer.Ordinal));
 
     public static readonly ImmutableArray<string> ProtectedIds = ImmutableArray.Create(
+        "CA1304",
+        "CA1311",
         "CA2016",
         "EF1001",
         "EF1002",
@@ -29,8 +31,11 @@ public static class RuleCatalog
         "IDE0021",
         "IDE0022",
         "IDE0040",
+        "IDE0051",
+        "IDE0052",
         "IDE0055",
         "IDE0058",
+        "IDE0060",
         "IDE0130",
         "IDE0161",
         "IDE1006",

@@ -10,7 +10,8 @@ public sealed class SettingsGuardTests
 
     private static readonly Regex ProjectSetting = new(
         @"<NoWarn>[^<]*\b(CR|SA|IDE|CS)\d+|<WarningsNotAsErrors>|<TreatWarningsAsErrors>\s*false|<RunAnalyzers>\s*false"
-        + @"|<RunAnalyzersDuringBuild>\s*false|<EnforceCodeStyleInBuild>\s*false|<CodeAnalysisRuleSet>",
+        + @"|<RunAnalyzersDuringBuild>\s*false|<EnforceCodeStyleInBuild>\s*false|<EnableNETAnalyzers>\s*false"
+        + "|<CodeAnalysisRuleSet>",
         RegexOptions.IgnoreCase);
 
     private static readonly Regex Severity = new(
